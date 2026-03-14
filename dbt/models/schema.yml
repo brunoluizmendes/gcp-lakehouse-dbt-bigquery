@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: stg_raw_orders
+    description: Staging projection for raw_orders.
+    columns:
+      - name: order_id
+        tests:
+          - not_null
+          - unique
+      - name: customer_id
+        tests:
+          - not_null
+      - name: event_date
+        tests:
+          - not_null
+      - name: gross_amount
+        tests:
+          - not_null
+  - name: stg_raw_billing
+    description: Staging projection for raw_billing.
+    columns:
+      - name: billing_id
+        tests:
+          - not_null
+          - unique
+      - name: customer_id
+        tests:
+          - not_null
+      - name: billed_at
+        tests:
+          - not_null
+      - name: booked_amount
+        tests:
+          - not_null
+  - name: stg_raw_product_usage
+    description: Staging projection for raw_product_usage.
+    columns:
+      - name: usage_event_id
+        tests:
+          - not_null
+          - unique
+      - name: customer_id
+        tests:
+          - not_null
+      - name: event_at
+        tests:
+          - not_null
+      - name: units
+        tests:
+          - not_null
+  - name: mart_customer_value
+    description: Analytics-ready model for the gcp-lakehouse-dbt-bigquery demo.
+    columns:
+      - name: business_key
+        tests:
+          - not_null
+      - name: metric_value
+        tests:
+          - not_null

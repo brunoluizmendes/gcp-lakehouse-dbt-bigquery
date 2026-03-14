@@ -1,0 +1,13 @@
+.DS_Store
+.pytest_cache/
+.ruff_cache/
+.venv/
+__pycache__/
+*.pyc
+artifacts/
+dbt/runtime_seeds/
+dbt/logs/
+dbt/target/
+dbt/dbt_packages/
+.terraform/
+.terraform.lock.hcl

@@ -1,0 +1,7 @@
+portfolio_dbt:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ../artifacts/warehouse/local.duckdb
+      threads: 4

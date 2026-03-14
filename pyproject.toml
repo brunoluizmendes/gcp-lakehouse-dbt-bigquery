@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gcp-lakehouse-dbt-bigquery"
+version = "0.1.0"
+description = "Modern GCS + BigQuery lakehouse portfolio with layered dbt models, low-maintenance orchestration, and explicit ops telemetry."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "dbt-duckdb>=1.8,<2.0",
+  "PyYAML>=6.0,<7.0",
+  "pydantic>=2.8,<3.0",
+  "structlog>=24.2,<25.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.2,<9.0",
+  "ruff>=0.8,<1.0",
+]
+
+[project.scripts]
+gcp-lakehouse-dbt-bigquery = "gcp_lakehouse_demo.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gcp_lakehouse_demo"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

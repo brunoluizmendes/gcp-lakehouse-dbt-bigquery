@@ -1,0 +1,20 @@
+name: "gcp_lakehouse_demo"
+version: "1.0.0"
+config-version: 2
+profile: "portfolio_dbt"
+
+model-paths: ["models"]
+seed-paths: ["runtime_seeds"]
+
+models:
+  gcp_lakehouse_demo:
+    staging:
+      +materialized: view
+      +schema: staging
+    analytics:
+      +materialized: table
+      +schema: analytics
+
+seeds:
+  gcp_lakehouse_demo:
+    +quote_columns: false
