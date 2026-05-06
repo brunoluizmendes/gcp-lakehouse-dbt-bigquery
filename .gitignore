@@ -11,3 +11,4 @@ dbt/target/
 dbt/dbt_packages/
 .terraform/
 .terraform.lock.hcl
+!infra/terraform/.terraform.lock.hcl
