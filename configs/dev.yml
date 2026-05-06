@@ -11,3 +11,7 @@ schedule:
   sla_minutes: 30
 publish:
   target: bigquery.analytics
+telemetry:
+  enabled: true
+  gcp_project_id:
+  pubsub_topic:

@@ -1,1 +1,1 @@
-__all__ = ["cli", "config", "definitions", "models", "ops", "pipeline"]
+__all__ = ["cli", "config", "definitions", "models", "ops", "pipeline", "telemetry"]

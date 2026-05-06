@@ -10,6 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
   "dbt-duckdb>=1.8,<2.0",
+  "google-cloud-pubsub>=2.21,<3.0",
   "PyYAML>=6.0,<7.0",
   "pydantic>=2.8,<3.0",
   "structlog>=24.2,<25.0",
