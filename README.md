@@ -1,76 +1,102 @@
 # GCP Lakehouse Implementation
 
-        Modern GCS + BigQuery lakehouse portfolio with layered dbt models, low-maintenance orchestration, and explicit ops telemetry.
+Modern GCS + BigQuery lakehouse portfolio with layered dbt models, low-maintenance orchestration, and explicit ops telemetry.
 
-        This repository is built as a public consulting portfolio for Upwork and mirrors how a senior data engineer would package a production-facing SMB data ops engagement: small surface area, strong operating model, explicit data contracts, and observability that makes failures auditable.
+## Quickstart
 
-        ## Outcome
+The default developer workflow uses `uv` and Python 3.11+.
 
-        Demonstrates a low-cost GCP lakehouse that supports BI and activation workloads without sacrificing backfill safety, idempotency, or operator visibility.
+```bash
+make setup
+make doctor
+```
 
-        ## Buyer Focus
+If you do not already have Python 3.11 available locally, `uv` can provision it during `make setup`. A manual virtual environment is only a fallback:
 
-        SMB and mid-market teams moving from spreadsheets or brittle scripts into a governed BigQuery-centric analytics stack.
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e '.[dev]'
+```
 
-        ## Architecture Snapshot
+## Run The Demo
 
-        - Implements raw, stage, and analytics layers with stable seeds, incremental-safe logic, and explicit business keys.
-- Keeps orchestration-first operations simple by separating ingestion windows from transformation windows.
-- Models an `ops` dataset mindset locally through run logs and event streams stored alongside artifacts.
+For local validation, use the Make target. It runs the pipeline with an explicit mock telemetry backend so the repo stays reproducible without GCP credentials:
 
-        ## Tech Stack
+```bash
+make demo
+```
 
-        - `Python 3.11`
-- `dbt layered modeling`
-- `DuckDB local execution path`
-- `BigQuery-oriented architecture`
-- `Cloud Scheduler / Cloud Build handoff model`
-- `Structured operational event logging`
-- `Terraform for GCP datasets and buckets`
+For the real cloud path, configure Pub/Sub telemetry first and then run the CLI directly:
 
-        ## Core Entities
+```bash
+export TELEMETRY_GCP_PROJECT_ID=my-gcp-project
+export TELEMETRY_PUBSUB_TOPIC=gcp-lakehouse-dev-events
+uv run gcp-lakehouse-dbt-bigquery demo
+```
 
-        - `raw_orders`
-- `raw_billing`
-- `raw_product_usage`
+Useful operational commands:
 
-        ## Operational Controls
+```bash
+uv run gcp-lakehouse-dbt-bigquery show-config
+uv run gcp-lakehouse-dbt-bigquery doctor
+GCP_LAKEHOUSE_TELEMETRY_BACKEND=mock uv run gcp-lakehouse-dbt-bigquery demo
+uv run gcp-lakehouse-dbt-bigquery backfill --start 2026-02-01 --end 2026-02-02
+uv run gcp-lakehouse-dbt-bigquery clean-artifacts
+```
 
-        - Deduplicates raw SaaS-style extracts before analytics marts are built.
-- Uses event-time fallback logic to keep backfills and delayed updates deterministic.
-- Tracks ingest, transform, and publish latency as structured events.
+Generated artifacts land in:
 
-        ## Local Demo
+- `artifacts/raw`
+- `artifacts/ops`
+- `artifacts/published`
+- `artifacts/warehouse/local.duckdb`
+- `dbt/runtime_seeds`
 
-        ```bash
-        python -m venv .venv
-        source .venv/bin/activate
-        python -m pip install --upgrade pip
-        python -m pip install -e '.[dev]'
-        python -m gcp_lakehouse_demo demo
-        ```
+## Validate Changes
 
-        The demo performs:
+`make check` is the official local validation path. It runs diagnostics, Ruff, pytest, the demo smoke flow, and Terraform formatting and validation. The Make targets use an explicit mock telemetry backend so CI and local validation do not depend on a live GCP project.
 
-        1. synthetic ingestion into raw operational artifacts
-        2. validation and reconciliation into `dbt/runtime_seeds`
-        3. `dbt seed`, `dbt run`, and `dbt test` against local DuckDB
-        4. publish/outbox generation with run and event logs
+```bash
+make check
+```
 
-        ## Repository Layout
+Additional focused commands:
 
-        - `src/gcp_lakehouse_demo`: pipeline code, config loading, logging, domain definitions
-        - `dbt/`: runnable dbt project using local DuckDB for the demo workflow
-        - `infra/terraform/`: minimal deployable baseline for `GCP`
-        - `docs/`: architecture notes and operational runbooks
-        - `tests/`: unit and smoke coverage for pipeline contracts
+```bash
+make fmt
+make lint
+make test
+make dbt
+```
 
-        ## Cloud Deployment Story
+## Project Layout
 
-        The repo runs locally on DuckDB so hiring teams can test it immediately, while the Terraform baseline maps the same concepts to GCS, BigQuery, and Cloud Scheduler / Cloud Build.
+- `src/gcp_lakehouse_demo/`: pipeline code, CLI, config loading, and operational logging.
+- `configs/`: runtime configuration defaults.
+- `dbt/`: dbt project and local DuckDB profile.
+- `infra/terraform/`: baseline GCS, BigQuery, Pub/Sub, Scheduler, and Pub/Sub-to-BigQuery event ingestion.
+- `docs/`: architecture notes and runbooks.
+- `tests/`: unit, CLI, config, and smoke coverage.
 
-        ## Runbooks Included
+Further reading:
 
-        - Add new API or SaaS extracts without breaking raw/stage contracts.
-- Run bounded historical backfills while keeping warehouse costs visible.
-- Use ops logs to isolate failing sources before re-running transformations.
+- [Architecture](docs/architecture.md)
+- [Runbook](docs/runbook.md)
+- [Terraform README](infra/terraform/README.md)
+
+## Troubleshooting
+
+- `uv sync` fails with Python 3.9:
+  run `uv sync --python 3.11 --extra dev` explicitly.
+- `demo` or `backfill` fails with a telemetry configuration error:
+  either set `TELEMETRY_GCP_PROJECT_ID` and `TELEMETRY_PUBSUB_TOPIC`, or use the explicit mock override for local validation.
+- `doctor` reports `dbt_module_available: false`:
+  rerun `make setup` so `dbt-duckdb` is installed inside the managed environment.
+- `doctor` reports `telemetry_ready: false`:
+  confirm the telemetry env vars or rerun through `make doctor` for the mock-backed local workflow.
+- `transform` or `demo` fails after partial cleanup:
+  run `uv run gcp-lakehouse-dbt-bigquery clean-artifacts` and retry.
+- Terraform validation fails before initialization:
+  run `terraform -chdir=infra/terraform init -backend=false` once, then retry `make check`.

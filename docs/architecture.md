@@ -1,23 +1,25 @@
 # Architecture
 
-        ## Objective
+## Objective
 
-        Modern GCS + BigQuery lakehouse portfolio with layered dbt models, low-maintenance orchestration, and explicit ops telemetry.
+This repository demonstrates a low-cost GCP lakehouse with explicit contracts between ingestion, validation, transformation, and publish steps. The local path runs on DuckDB so contributors can validate behavior before touching cloud infrastructure.
 
-        ## Design Notes
+## Data Flow
 
-        - Implements raw, stage, and analytics layers with stable seeds, incremental-safe logic, and explicit business keys.
-- Keeps orchestration-first operations simple by separating ingestion windows from transformation windows.
-- Models an `ops` dataset mindset locally through run logs and event streams stored alongside artifacts.
+1. `ingest` writes synthetic raw JSONL extracts to `artifacts/raw/`.
+2. `validate` deduplicates records, enforces required fields, and writes clean CSV seeds to `dbt/runtime_seeds/`.
+3. `transform` runs `dbt seed`, `dbt run`, and `dbt test` against local DuckDB.
+4. `publish` writes an auditable outbox plus published payloads to `artifacts/published/`.
+5. Every operational event is written locally to `artifacts/ops/pipeline_events.jsonl` and published to Pub/Sub for ingestion into `ops.pipeline_events` in BigQuery.
 
-        ## Local Data Flow
+## Operating Model
 
-        1. Python ingestion writes raw JSONL artifacts to `artifacts/raw/`.
-        2. Validation and reconciliation write clean CSVs to `dbt/runtime_seeds/`.
-        3. dbt builds staging and analytics models on local DuckDB.
-        4. Publish writes an auditable outbox plus published payloads.
-        5. All steps emit `pipeline_runs`, `pipeline_events`, and `dead_letter` artifacts.
+- Backfills are bounded by explicit start and end dates.
+- Validation failures are routed to `dead_letter.jsonl` instead of silently dropped.
+- The publish target is configuration-driven and no longer hard-coded in the pipeline.
+- Operational events use a dedicated observability topic, separate from the scheduler orchestration topic.
+- Runtime workspaces can be isolated in a temporary directory while still reusing the checked-in dbt project.
 
-        ## Why This Matters
+## Why The Layout Matters
 
-        The repository is intentionally small enough to review quickly while still exposing the operating model clients usually care about: reliable retries, clean reconciliation points, and a clear handover path to managed cloud services.
+The repository keeps a small surface area on purpose. Contributors can inspect the full workflow quickly, run it locally with `uv`, and map the same concepts to GCS, BigQuery, Pub/Sub, and Cloud Scheduler through Terraform.
